@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `record` prints the dropped-inputs error and the `--allow-dropped` warning with single spaces: "so no
+  port is ever checked against them:". Before, ten spaces sat between "checked" and "against"
+  (#1716 by @luciertanner).
 - `bridge` on Ruby gives `bool` to a parameter or return typed the YARD way as `[true, false]` or
   `[TrueClass, FalseClass]`, as it does for `[Boolean]`, and `record` calls it with `true` and
   `false` only. Before, the parts mapped to `boolean | boolean`, the port took a

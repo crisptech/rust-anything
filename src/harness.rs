@@ -779,7 +779,7 @@ fn restore_recording(path: &Path, previous: Option<Vec<u8>>) {
 
 fn dropped_message(generated: usize, dropped: &[DroppedCase]) -> String {
     let mut text = format!(
-        "{} of {generated} generated inputs are not in the recording, so no port is ever checked          against them:",
+        "{} of {generated} generated inputs are not in the recording, so no port is ever checked against them:",
         dropped.len()
     );
     for d in dropped.iter().take(20) {
@@ -4162,6 +4162,22 @@ writeFileSync(outPath, JSON.stringify(summary, null, 2))
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_dropped_inputs_message_has_single_spaces_in_its_first_line() {
+        let dropped = vec![super::DroppedCase {
+            kind: "the original exited".into(),
+            function: "half".into(),
+            input: "abc".into(),
+        }];
+        let message = super::dropped_message(5, &dropped);
+        let first = message.lines().next().unwrap();
+        assert_eq!(
+            first,
+            "1 of 5 generated inputs are not in the recording, so no port is ever checked against them:"
+        );
+        assert!(!first.contains("  "));
+    }
+
     #[test]
     fn a_go_fixed_size_array_gets_its_length_and_one_wrong_length_trap() {
         let f = crate::ts::exports::ExportedFn {
