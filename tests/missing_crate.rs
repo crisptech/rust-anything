@@ -172,10 +172,12 @@ fn app_wire_and_lift_name_a_folder_with_no_front_door_once() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.display().to_string();
+    // The commands canonicalize the folder (macOS's temp folder sits behind a symlink).
+    let real = rust_anything::walk::Canonical::canonical(dir.as_path()).unwrap();
     let hint = format!(
         "no front door in {}: run `rust-anything app front-door {}` first",
-        rust_anything::app::cli_path(dir.join("rust/app")),
-        rust_anything::app::cli_path(&dir),
+        rust_anything::app::cli_path(real.join("rust/app")),
+        rust_anything::app::cli_path(&real),
     );
     for args in [
         vec!["app", "wire", &path, "some-unit"],
