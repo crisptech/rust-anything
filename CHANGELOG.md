@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `enable` says "1 of 215 cases accepted as a known difference" when one case is accepted, in the
+  terminal note, in `notes` of `enable --json` and in `rust/audit.jsonl` (so `log` shows it too),
+  and keeps "known differences" for two or more. Before, it said "1 of 215 cases accepted as
+  known differences" (#1712 by @luciertanner).
 - `bridge` on Ruby gives `bool` to a parameter or return typed the YARD way as `[true, false]` or
   `[TrueClass, FalseClass]`, as it does for `[Boolean]`, and `record` calls it with `true` and
   `false` only. Before, the parts mapped to `boolean | boolean`, the port took a

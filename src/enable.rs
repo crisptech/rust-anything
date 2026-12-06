@@ -102,7 +102,12 @@ pub fn guard_cases(
         ));
     } else if accepted > 0 {
         notes.push(format!(
-            "{accepted} of {total} cases accepted as known differences ({})",
+            "{accepted} of {total} cases accepted as {} ({})",
+            if accepted == 1 {
+                "a known difference"
+            } else {
+                "known differences"
+            },
             crate::recording::KNOWN_DIFFS
         ));
     }
@@ -952,6 +957,36 @@ mod tests {
         assert_eq!(a_now, "a = 1\n");
         assert!(left.is_empty(), "{left:?}");
         assert!(format!("{err:#}").contains("changed while"), "{err:#}");
+    }
+
+    #[test]
+    fn the_note_for_accepted_cases_counts_the_known_differences() {
+        let dir = crate::app::temp_dir("enable-known-note").unwrap();
+        let entry = r#"{"fn":"f","args":[1],"actual":2,"reason":"rounding"}"#;
+        std::fs::create_dir_all(dir.join(".rust-anything")).unwrap();
+        for n in [1usize, 2] {
+            std::fs::write(
+                dir.join("known-diffs.jsonl"),
+                format!("{entry}\n").repeat(n),
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join(".rust-anything/tests.json"),
+                format!(
+                    r#"{{"tests":1,"asserts":1,"known_diffs":{n},"known_diffs_accepted":{n}}}"#
+                ),
+            )
+            .unwrap();
+            let mut notes = Vec::new();
+            guard_cases(&dir, n, 215, false, &mut notes).unwrap();
+            let want = if n == 1 {
+                "1 of 215 cases accepted as a known difference (known-diffs.jsonl)"
+            } else {
+                "2 of 215 cases accepted as known differences (known-diffs.jsonl)"
+            };
+            assert_eq!(notes, vec![want.to_string()]);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
