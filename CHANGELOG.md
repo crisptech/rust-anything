@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `obligations` counts the files it does not read with the right verb: "1 .pyx file is not read" and
+  "2 .pyx files are not read", the same for symlinked, UI, other-language and `testing/` files, and
+  "holds 1 file" for a folder skipped by name. Before, it said "1 .pyx file(s) are not read" and
+  "1 files are not read" (#1654 by @luciertanner).
 - `bridge` on Ruby gives `bool` to a parameter or return typed the YARD way as `[true, false]` or
   `[TrueClass, FalseClass]`, as it does for `[Boolean]`, and `record` calls it with `true` and
   `false` only. Before, the parts mapped to `boolean | boolean`, the port took a
