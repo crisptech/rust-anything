@@ -2121,11 +2121,10 @@ fn run() -> Result<ExitCode> {
             if json {
                 say!("{}", serde_json::to_string_pretty(&on)?);
             } else {
-                say!(
-                    "{}",
-                    rust_anything::recording::Loosening::read(&crate_dir).line()
-                );
-                for note in &on.notes {
+                let comparison = rust_anything::recording::Loosening::read(&crate_dir).line();
+                say!("{comparison}");
+                // `guard` notes a loosened comparison too, for `--json` and the audit log.
+                for note in on.notes.iter().filter(|n| **n != comparison) {
                     say!("note: {note}");
                 }
                 if on.files.is_empty() {

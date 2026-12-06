@@ -1146,6 +1146,32 @@ fn enable_checks_the_recording_before_it_edits_a_source_file() {
 }
 
 #[test]
+fn enable_prints_the_loosened_comparison_once() {
+    if common::python().is_none() {
+        return;
+    }
+    let (root, crate_dir) = recorded_unit("enable-loosened");
+    let mut manifest = bridge::Manifest::load(&crate_dir).unwrap();
+    manifest.float_tolerance = Some(0.001);
+    manifest.save(&crate_dir).unwrap();
+    rust_anything::recording::save_fingerprint(&crate_dir, &manifest, None).unwrap();
+
+    let out = enable_cli(&crate_dir, &["--force"]);
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(stdout.matches("comparison loosened").count(), 1, "{stdout}");
+    // The note stays in the JSON output and the audit log.
+    let log = common::cli().arg("log").arg(&root).output().unwrap();
+    let log = String::from_utf8_lossy(&log.stdout).into_owned();
+    assert!(log.contains("note: comparison loosened"), "{log}");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn enable_refuses_a_stale_an_edited_and_a_cheating_port() {
     if common::python().is_none() {
         return;

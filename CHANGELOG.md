@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `enable` prints the "comparison loosened" line once. Before, a loosened comparison (a float
+  tolerance, key order, a known difference) came out twice, once as the comparison line and once
+  as a `note:`; `enable --json` and the audit log still carry the note (#1713 by @luciertanner).
 - `bridge` on Ruby gives `bool` to a parameter or return typed the YARD way as `[true, false]` or
   `[TrueClass, FalseClass]`, as it does for `[Boolean]`, and `record` calls it with `true` and
   `false` only. Before, the parts mapped to `boolean | boolean`, the port took a
