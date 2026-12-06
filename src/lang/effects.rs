@@ -447,9 +447,14 @@ fn clock_and_random(lang: Lang) -> &'static [&'static str] {
             "array_rand(",
             "random_bytes(",
             "lcg_value(",
+            "openssl_random_pseudo_bytes(",
+            // `new \Random\Randomizer(` matches too, as a leading `\` is not part of the name.
+            "Randomizer(",
             // A match starts at a name boundary, so `date(` and `time(` miss these. Each reads
             // now when given no timestamp or a relative string.
             "gmdate(",
+            "strftime(",
+            "gmstrftime(",
             "idate(",
             "getdate(",
             "localtime(",
@@ -3117,6 +3122,30 @@ function f(): string {
                 Lang::Php,
                 "deck.php",
                 "<?php\nfunction f() { return lcg_value(); }\n",
+                Risk::ClockAndRandom,
+            ),
+            (
+                Lang::Php,
+                "now.php",
+                "<?php\nfunction f() { return strftime('%B'); }\n",
+                Risk::ClockAndRandom,
+            ),
+            (
+                Lang::Php,
+                "now.php",
+                "<?php\nfunction f() { return gmstrftime('%B'); }\n",
+                Risk::ClockAndRandom,
+            ),
+            (
+                Lang::Php,
+                "now.php",
+                "<?php\nfunction f() { return bin2hex(openssl_random_pseudo_bytes(8)); }\n",
+                Risk::ClockAndRandom,
+            ),
+            (
+                Lang::Php,
+                "now.php",
+                "<?php\nfunction f() { return (new \\Random\\Randomizer())->getInt(1, 6); }\n",
                 Risk::ClockAndRandom,
             ),
             (
