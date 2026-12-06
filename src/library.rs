@@ -379,14 +379,36 @@ pub(crate) fn shadow_for(crate_dir: &Path, previous: Option<&str>) -> Result<Opt
     }
     match crate::shadow::shadow(crate_dir, None) {
         Ok(o) => Ok(Some(o.path)),
-        Err(e) if format!("{e:#}").contains("exists") => Ok(None),
+        Err(e) if already_written(&e) => Ok(None),
         Err(e) => Err(e),
     }
 }
 
+/// `shadow` refused because the module is already there. Only that refusal counts: an error that
+/// merely names a path with "exists" in it, such as a write that was denied, is passed on.
+fn already_written(e: &anyhow::Error) -> bool {
+    e.root_cause()
+        .to_string()
+        .ends_with(" exists; remove it first or pass --out")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{api_unit, pending};
+    use super::{already_written, api_unit, pending};
+
+    #[test]
+    fn only_the_refusal_of_an_existing_module_counts_as_already_written() {
+        let refused = anyhow::anyhow!("/work/x/shadow/m.py exists; remove it first or pass --out");
+        assert!(already_written(&refused));
+        let denied =
+            anyhow::Error::from(std::io::Error::from(std::io::ErrorKind::PermissionDenied))
+                .context("writing /work/exists-project/ruby/x.rb");
+        assert!(!already_written(&denied));
+        let file_in_the_way =
+            anyhow::Error::from(std::io::Error::from(std::io::ErrorKind::AlreadyExists))
+                .context("creating /work/notes.txt");
+        assert!(!already_written(&file_in_the_way));
+    }
     use crate::front_door::{State, WiredUnit};
 
     /// `state(api, wired)`: the public API, and the units that are wired, each with its exports.
