@@ -434,6 +434,15 @@ fn first_line(text: &str) -> &str {
     text.lines().find(|l| !l.trim().is_empty()).unwrap_or("")
 }
 
+/// Why a problem fails: where the output first differs when it says, else the first line of the
+/// detail (a line diff starts with whatever comes first, which can be a line that matches).
+fn reason(p: &crate::app::Problem) -> String {
+    match &p.at {
+        Some(at) => at.describe(),
+        None => first_line(&p.detail).to_string(),
+    }
+}
+
 fn tail(text: &str, n: usize) -> String {
     let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
     lines[lines.len().saturating_sub(n)..].join("\n")
@@ -576,7 +585,7 @@ pub fn check(dir: &Path, case: Option<&str>) -> Result<CheckOutcome> {
             let why = f
                 .problems
                 .first()
-                .map(|p| format!(" ({}: {})", p.field, first_line(&p.detail)))
+                .map(|p| format!(" ({}: {})", p.field, reason(p)))
                 .unwrap_or_default();
             Some(format!(
                 "make `{}` pass{why}; {}",
@@ -663,7 +672,7 @@ pub fn text(outcome: &CheckOutcome) -> String {
         let why: Vec<String> = f
             .problems
             .iter()
-            .map(|p| format!("{}: {}", p.field, first_line(&p.detail)))
+            .map(|p| format!("{}: {}", p.field, reason(p)))
             .collect();
         out.push_str(&format!("  failing {}: {}\n", f.case, why.join("; ")));
     }
