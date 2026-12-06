@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-- `bridge` on TS/JS sees `console.dir`, `console.dirxml`, `console.count`, `console.group` and
-  `console.groupCollapsed` as printing to standard output, so the port gets the `stdout`
-  parameter, and `console.timeEnd`, `console.timeLog`, `console.trace` and `console.assert` as
-  printing the recording does not capture, so the function stays in TypeScript. Before, a function
-  that called one was bridged as if it printed nothing, with neither the parameter nor a reason
-  (#1566 by @luciertanner).
+- `bridge` on TS/JS sees `console.dir` and `console.dirxml` as printing to standard output, so
+  the port gets the `stdout` parameter, and `console.count`, `console.group`,
+  `console.groupCollapsed`, `console.timeEnd`, `console.timeLog`, `console.trace` and
+  `console.assert` as printing a port cannot repeat (a counter, an indentation, a timing, standard
+  error), so the function stays in TypeScript. Before, a function that called one was bridged as if
+  it printed nothing, with neither the parameter nor a reason (#1566 by @luciertanner).
 - `bridge` on Ruby gives `bool` to a parameter or return typed the YARD way as `[true, false]` or
   `[TrueClass, FalseClass]`, as it does for `[Boolean]`, and `record` calls it with `true` and
   `false` only. Before, the parts mapped to `boolean | boolean`, the port took a

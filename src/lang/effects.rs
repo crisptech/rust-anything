@@ -1245,9 +1245,6 @@ fn stdout_printers(lang: Lang) -> &'static [&'static str] {
             "console.debug(",
             "console.dir(",
             "console.dirxml(",
-            "console.count(",
-            "console.group(",
-            "console.groupCollapsed(",
             "process.stdout.write(",
         ],
         Lang::Python => &["print(", "sys.stdout.write("],
@@ -2135,11 +2132,13 @@ mod tests {
         ] {
             assert!(reason(Lang::Ts, &[], code).is_none(), "{code}");
         }
-        // Standard output is recorded, standard error and timings are not.
+        // Standard output is recorded, standard error and timings are not, and `count` and `group`
+        // change the caller's console (its counters, its indentation), which a port cannot do.
         for (call, seen) in [
             ("console.dir(x)", true),
-            ("console.count('n')", true),
-            ("console.group('g')", true),
+            ("console.count('n')", false),
+            ("console.group('g')", false),
+            ("console.groupCollapsed('g')", false),
             ("console.trace()", false),
             ("console.assert(false)", false),
             ("console.timeEnd('t')", false),
