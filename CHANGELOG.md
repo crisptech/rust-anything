@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `bridge` keeps a Go function in Go when it takes or returns a struct with an unexported field or a
+  `json:"-"` field, and the reason names the field. The wrapper writes only the visible fields, so
+  the port never saw the hidden value and a port that ignored it matched every recorded case (#2034).
 - Batch checks decode Python's `{"$float": "1.0"}` marker. A unit whose recorded results are
   all whole-valued floats made `batch_check`'s `decode_f64` skip every case, so `go` and `gate`
   failed with "0 recorded cases matched" while `diff` matched them all (#2072).
