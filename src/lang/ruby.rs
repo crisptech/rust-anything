@@ -931,13 +931,13 @@ fn method_fn(
     let mut params = Vec::new();
     let mut signature = String::new();
     if let Some(list) = node.child_by_field_name("parameters") {
-        let list_text = text(list, source);
+        let list_text = syntax::text_without_comments(list, source);
         signature = list_text
             .strip_prefix('(')
             .and_then(|t| t.strip_suffix(')'))
-            .unwrap_or(list_text)
+            .unwrap_or(&list_text)
             .to_string();
-        for p in named_children(list) {
+        for p in syntax::code_children(list) {
             let pname = p.child_by_field_name("name").map_or_else(
                 || text(p, source).to_string(),
                 |n| text(n, source).to_string(),
@@ -1702,5 +1702,34 @@ group :test {
         let (deps, dev) = gem_names("\u{feff}group :test do\n  gem \"rspec\"\nend\ngem \"rack\"\n");
         assert_eq!(deps, ["rack"]);
         assert_eq!(dev, ["rspec"]);
+    }
+
+    #[test]
+    fn a_comment_between_parameters_is_not_a_parameter_and_stays_out_of_the_prototype() {
+        let src = "module Calc
+  module_function
+
+  # @param v [Integer]
+  # @param lo [Integer]
+  # @param hi [Integer]
+  # @return [Integer]
+  def clamp(v, # value to clamp
+            lo, hi)
+    [[v, lo].max, hi].min
+  end
+end
+";
+        let fns = exports("lib/calc.rb", src);
+        assert_eq!(fns.len(), 1);
+        assert_eq!(fns[0].blocker, None);
+        let names: Vec<_> = fns[0]
+            .params
+            .iter()
+            .map(|p| (p.name.as_str(), p.ts_type.as_str()))
+            .collect();
+        assert_eq!(names, [("v", "int"), ("lo", "int"), ("hi", "int")]);
+        let prototype = fns[0].prototype.as_deref().unwrap();
+        assert!(!prototype.contains('#'), "{prototype}");
+        assert_eq!(signature(&fns[0]), "v, lo, hi");
     }
 }

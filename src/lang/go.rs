@@ -543,7 +543,7 @@ pub fn exports(path: &str, source: &str) -> Vec<ExportedFn> {
         }
         let mut params = Vec::new();
         if let Some(list) = node.child_by_field_name("parameters") {
-            for (i, p) in named_children(list).into_iter().enumerate() {
+            for (i, p) in syntax::code_children(list).into_iter().enumerate() {
                 if p.kind() == "variadic_parameter_declaration" {
                     blocker.get_or_insert_with(|| "is variadic".into());
                 }
@@ -582,7 +582,7 @@ pub fn exports(path: &str, source: &str) -> Vec<ExportedFn> {
         let mut results: Vec<String> = Vec::new();
         if let Some(r) = node.child_by_field_name("result") {
             if r.kind() == "parameter_list" {
-                for p in named_children(r) {
+                for p in syntax::code_children(r) {
                     let t = p
                         .child_by_field_name("type")
                         .map_or("", |t| text(t, source))
@@ -1250,5 +1250,33 @@ func Echo(p Point) Point { return p }"#,
             requirements("\u{feff}require example.com/dep v1.0.0\n"),
             ["example.com/dep"]
         );
+    }
+
+    #[test]
+    fn comments_between_parameters_and_results_are_not_parameters() {
+        let source = "package calc
+
+func Clamp(
+	v int, // value to clamp
+	lo, hi int, /* inclusive bounds */
+) int {
+	return min(max(v, lo), hi)
+}
+
+                      func DivMod(a, b int) (q int /* quotient */, r int) {
+	return a / b, a % b
+}
+";
+        let fns = exports("calc/calc.go", source);
+        assert_eq!(fns.len(), 2);
+        assert_eq!(fns[0].blocker, None);
+        let names: Vec<_> = fns[0]
+            .params
+            .iter()
+            .map(|p| (p.name.as_str(), p.ts_type.as_str()))
+            .collect();
+        assert_eq!(names, [("v", "int"), ("lo", "int"), ("hi", "int")]);
+        assert_eq!(fns[1].blocker, None);
+        assert_eq!(fns[1].returns, "[int, int]");
     }
 }

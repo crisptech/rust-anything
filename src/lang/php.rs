@@ -765,13 +765,13 @@ fn function_fn(
     let mut by_reference: Vec<String> = Vec::new();
     let mut signature = String::new();
     if let Some(list) = node.child_by_field_name("parameters") {
-        let list_text = text(list, source);
+        let list_text = syntax::text_without_comments(list, source);
         signature = list_text
             .strip_prefix('(')
             .and_then(|t| t.strip_suffix(')'))
-            .unwrap_or(list_text)
+            .unwrap_or(&list_text)
             .to_string();
-        for p in named_children(list) {
+        for p in syntax::code_children(list) {
             let pname = p
                 .child_by_field_name("name")
                 .map(|n| text(n, source).trim_start_matches('$').to_string())
@@ -1091,7 +1091,7 @@ fn public_static_defaults<'t>(item: Node<'t>, source: &str) -> Vec<Node<'t>> {
         .into_iter()
         .filter(|m| m.kind() == "method_declaration" && is_public_static(*m, source))
         .filter_map(|m| m.child_by_field_name("parameters"))
-        .flat_map(named_children)
+        .flat_map(syntax::code_children)
         .filter_map(|p| p.child_by_field_name("default_value"))
         .collect()
 }
@@ -2277,5 +2277,32 @@ $dyn = preg_match(pattern: "/$re/", subject: $s);
             "{:?}",
             named_risks.risks
         );
+    }
+
+    #[test]
+    fn comments_between_parameters_are_not_parameters_and_stay_out_of_the_prototype() {
+        let src = "<?php
+function clamp(
+    int $v, // value to clamp
+    int $lo, int $hi /* inclusive bounds */
+): int {
+    return min(max($v, $lo), $hi);
+}
+";
+        let fns = exports("calc.php", src);
+        assert_eq!(fns.len(), 1);
+        assert_eq!(fns[0].blocker, None);
+        let names: Vec<_> = fns[0]
+            .params
+            .iter()
+            .map(|p| (p.name.as_str(), p.ts_type.as_str()))
+            .collect();
+        assert_eq!(names, [("v", "int"), ("lo", "int"), ("hi", "int")]);
+        let prototype = fns[0].prototype.as_deref().unwrap();
+        assert!(
+            !prototype.contains("//") && !prototype.contains("/*"),
+            "{prototype}"
+        );
+        assert!(prototype.contains("int $hi"), "{prototype}");
     }
 }

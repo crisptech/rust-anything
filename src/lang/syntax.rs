@@ -40,6 +40,44 @@ pub fn named_children<'t>(node: Node<'t>) -> Vec<Node<'t>> {
     node.named_children(&mut cursor).collect()
 }
 
+/// The named children of `node` that are not comments. A comment between the parameters of a
+/// function is an extra of the tree, so it shows up among the children like a parameter.
+pub fn code_children<'t>(node: Node<'t>) -> Vec<Node<'t>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor)
+        .filter(|n| n.kind() != "comment")
+        .collect()
+}
+
+/// The text of `node` with every comment inside it taken out, and the space around each one
+/// folded into a single space (none before a closing parenthesis). For a parameter list that is
+/// copied into generated code: a `//` or `#` comment left in would comment out whatever the
+/// wrapper writes after it on the same line.
+pub fn text_without_comments(node: Node, source: &str) -> String {
+    let mut comments: Vec<(usize, usize)> = Vec::new();
+    walk(node, |n| {
+        if n.kind() == "comment" {
+            comments.push((n.start_byte(), n.end_byte()));
+        }
+    });
+    let mut out = String::new();
+    let mut at = node.start_byte();
+    for (start, end) in comments {
+        if start < at {
+            continue;
+        }
+        out.push_str(&source[at..start]);
+        out.truncate(out.trim_end().len());
+        let rest = &source[end..node.end_byte()];
+        at = end + (rest.len() - rest.trim_start().len());
+        if !source[at..node.end_byte()].starts_with(')') {
+            out.push(' ');
+        }
+    }
+    out.push_str(&source[at..node.end_byte()]);
+    out
+}
+
 /// Lines of code: lines that are neither blank nor a comment. `analyze`, `map` and `gate`'s size
 /// check all count with it, so a unit's size means the same everywhere.
 pub fn loc(text: &str, lang: crate::lang::Lang) -> usize {

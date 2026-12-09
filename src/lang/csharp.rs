@@ -656,7 +656,7 @@ fn shape_members(node: Node, source: &str) -> Members {
                 "constructor_declaration" => {
                     let takes = m
                         .child_by_field_name("parameters")
-                        .is_some_and(|l| !named_children(l).is_empty());
+                        .is_some_and(|l| !syntax::code_children(l).is_empty());
                     if takes {
                         return None;
                     }
@@ -1053,7 +1053,7 @@ fn method_export(
     let mut params = Vec::new();
     let mut signature = Vec::new();
     if let Some(list) = method.child_by_field_name("parameters") {
-        for p in named_children(list) {
+        for p in syntax::code_children(list) {
             if p.kind() != "parameter" {
                 blocker.get_or_insert_with(|| "is variadic (`params`)".into());
                 continue;
@@ -1814,5 +1814,27 @@ class Demo {
         assert_eq!(reason("Next"), "reads app state (the static field `n`)");
         assert_eq!(reason("Read"), "reads app state (the static field `n`)");
         assert_eq!(reason("Inner"), "reads app state (the static field `n`)");
+    }
+
+    #[test]
+    fn comments_between_parameters_are_not_params() {
+        let src = "namespace Demo;
+
+public static class Calc
+{
+    public static int Clamp(
+        int v, // value to clamp
+        int lo, int hi /* inclusive bounds */) => System.Math.Min(System.Math.Max(v, lo), hi);
+}
+";
+        let fns = exports("Calc.cs", src);
+        assert_eq!(fns.len(), 1);
+        assert_eq!(fns[0].blocker, None);
+        let names: Vec<_> = fns[0]
+            .params
+            .iter()
+            .map(|p| (p.name.as_str(), p.ts_type.as_str()))
+            .collect();
+        assert_eq!(names, [("v", "int"), ("lo", "int"), ("hi", "int")]);
     }
 }
