@@ -2185,16 +2185,31 @@ pub fn to_ts_type(hint: &str) -> String {
         "dict" | "Dict" | "Mapping" | "MutableMapping" if arg(0) == "string" => {
             format!("Record<string, {}>", arg(1))
         }
-        "Literal" => args
-            .iter()
-            .map(|a| a.trim().replace('"', "'"))
-            .collect::<Vec<_>>()
-            .join(" | "),
+        // PEP 593: the first argument is the type, the rest is metadata for other tools.
+        "Annotated" if !args.is_empty() => arg(0),
+        "Literal" => literal_type(&args),
         "Callable" => "(...args: unknown[]) => unknown".into(),
         "Any" | "object" => "unknown".into(),
         // Tuples, sets, other dicts and named classes cross as JSON.
         other => other.to_string(),
     }
+}
+
+/// `Literal[...]`: strings stay a union of quoted values, ints are `int` and bools `boolean`, so the
+/// port takes an `i64` or a `bool` and `record` draws Python ints, not the floats a number literal
+/// type stands for. Anything else (a mix, `None`, an enum member) keeps its written values.
+fn literal_type(args: &[String]) -> String {
+    let args: Vec<&str> = args.iter().map(|a| a.trim()).collect();
+    if !args.is_empty() && args.iter().all(|a| a.parse::<i64>().is_ok()) {
+        return "int".into();
+    }
+    if !args.is_empty() && args.iter().all(|a| matches!(*a, "True" | "False")) {
+        return "boolean".into();
+    }
+    args.iter()
+        .map(|a| a.replace('"', "'"))
+        .collect::<Vec<_>>()
+        .join(" | ")
 }
 
 fn wrap(ts: &str) -> String {
@@ -2242,6 +2257,26 @@ mod tests {
             "Record<string, number[]>"
         );
         assert_eq!(to_ts_type("Literal['a', \"b\"]"), "'a' | 'b'");
+        assert_eq!(to_ts_type("Literal[1, 2, 3]"), "int");
+        assert_eq!(to_ts_type("typing.Literal[-1, 0, 1]"), "int");
+        assert_eq!(to_ts_type("Literal[True]"), "boolean");
+        assert_eq!(to_ts_type("Literal[True, False]"), "boolean");
+        assert_eq!(to_ts_type("Literal[1, 'a']"), "1 | 'a'");
+        assert_eq!(to_ts_type("Literal[True, 1]"), "True | 1");
+        assert_eq!(to_ts_type("Optional[Literal[1, 2]]"), "int | undefined");
+    }
+
+    #[test]
+    fn annotated_is_its_first_argument() {
+        assert_eq!(to_ts_type("Annotated[int, \"items per page\"]"), "int");
+        assert_eq!(to_ts_type("typing.Annotated[int, 'a, b']"), "int");
+        assert_eq!(
+            to_ts_type("Annotated[list[str], Field(min_length=1)]"),
+            "string[]"
+        );
+        assert_eq!(to_ts_type("Annotated[Literal['a', 'b'], 'x']"), "'a' | 'b'");
+        assert_eq!(to_ts_type("Annotated[int, 'x'] | None"), "int | undefined");
+        assert_eq!(to_ts_type("list[Annotated[str, 'x']]"), "string[]");
         assert!(to_ts_type("Callable[[int], str]").contains("=>"));
         assert_eq!(to_ts_type("tuple[int, int]"), "tuple");
     }

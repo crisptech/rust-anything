@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Python `Literal[1, 2, 3]` bridges as `i64` and `Literal[True]` as `bool`, and `Annotated[T, ...]`
+  (PEP 593, as Typer, FastAPI and Pydantic write it) as `T`. Before, all three were
+  `serde_json::Value`, `record` passed the ints as floats, and most recorded cases of an `Annotated`
+  parameter were type errors (#2036).
 - Batch checks decode Python's `{"$float": "1.0"}` marker. A unit whose recorded results are
   all whole-valued floats made `batch_check`'s `decode_f64` skip every case, so `go` and `gate`
   failed with "0 recorded cases matched" while `diff` matched them all (#2072).
